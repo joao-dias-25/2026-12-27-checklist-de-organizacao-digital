@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f1e8" />
+    <title>Organização Digital</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232f6547%22/><path d=%22M25 52l16 16 34-36%22 fill=%22none%22 stroke=%22white%22 stroke-width=%228%22/></svg>" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <div>
+          <a class="brand" href="#" aria-label="Página inicial">
+            <span class="brand-mark" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+            <span>Organização<br />Digital</span>
+          </a>
+
+          <nav class="nav" aria-label="Navegação principal">
+            <button class="nav-item active" data-view="checklist" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 11l2 2 4-4M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z" /></svg>
+              Checklist
+            </button>
+            <button class="nav-item" data-view="reminders" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+              Lembretes
+            </button>
+          </nav>
+        </div>
+
+        <button class="profile" type="button" aria-label="Abrir perfil">
+          <span class="avatar">JD</span>
+          <span>
+            <strong>João Dias</strong>
+            <small>Meu espaço</small>
+          </span>
+        </button>
+      </aside>
+
+      <section class="content">
+        <header class="topbar">
+          <button class="icon-button menu-button" id="menuButton" type="button" aria-label="Abrir menu">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <div class="date" id="currentDate"></div>
+        </header>
+
+        <div id="checklistView" class="view">
+          <div class="heading-row">
+            <div>
+              <p class="eyebrow">ROTINA DIGITAL</p>
+              <h1>Minha organização</h1>
+            </div>
+            <button class="primary-button" id="addItemButton" type="button">
+              <span>+</span> Novo item
+            </button>
+          </div>
+
+          <section class="progress-card" aria-label="Progresso geral">
+            <div class="progress-copy">
+              <div>
+                <span class="progress-label">Progresso geral</span>
+                <strong id="progressPercent">0%</strong>
+              </div>
+              <p id="progressText">Comece marcando o primeiro item.</p>
+            </div>
+            <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+          </section>
+
+          <div class="filters" id="categoryFilters" aria-label="Filtrar por categoria"></div>
+          <div class="checklist-grid" id="checklistGrid"></div>
+        </div>
+
+        <div id="remindersView" class="view hidden">
+          <div class="heading-row">
+            <div>
+              <p class="eyebrow">MANUTENÇÃO</p>
+              <h1>Lembretes recorrentes</h1>
+            </div>
+            <button class="primary-button" id="addReminderButton" type="button">
+              <span>+</span> Novo lembrete
+            </button>
+          </div>
+          <div class="reminder-grid" id="reminderGrid"></div>
+        </div>
+      </section>
+    </main>
+
+    <div class="modal-backdrop hidden" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+      <form class="modal" id="itemForm">
+        <div class="modal-header">
+          <h2 id="itemModalTitle">Novo item</h2>
+          <button class="icon-button" type="button" data-close="itemModal" aria-label="Fechar">×</button>
+        </div>
+        <label>Título<input name="title" required maxlength="80" placeholder="Ex.: Organizar fotos" /></label>
+        <label>Categoria
+          <select name="category">
+            <option value="Arquivos">Arquivos</option>
+            <option value="Contas">Contas</option>
+            <option value="Segurança">Segurança</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button class="secondary-button" type="button" data-close="itemModal">Cancelar</button>
+          <button class="primary-button" type="submit">Adicionar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-backdrop hidden" id="reminderModal" role="dialog" aria-modal="true" aria-labelledby="reminderModalTitle">
+      <form class="modal" id="reminderForm">
+        <div class="modal-header">
+          <h2 id="reminderModalTitle">Novo lembrete</h2>
+          <button class="icon-button" type="button" data-close="reminderModal" aria-label="Fechar">×</button>
+        </div>
+        <label>Título<input name="title" required maxlength="80" placeholder="Ex.: Fazer backup das fotos" /></label>
+        <div class="form-row">
+          <label>Recorrência
+            <select name="recurrence">
+              <option value="Semanal">Semanal</option>
+              <option value="Mensal">Mensal</option>
+              <option value="Trimestral">Trimestral</option>
+            </select>
+          </label>
+          <label>Próxima data<input name="date" type="date" required /></label>
+        </div>
+        <div class="modal-actions">
+          <button class="secondary-button" type="button" data-close="reminderModal">Cancelar</button>
+          <button class="primary-button" type="submit">Adicionar</button>
+        </div>
+      </form>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
