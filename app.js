@@ -1,4 +1,5 @@
 const STORAGE_KEY = "organizacao-digital-v1";
+const defaultCategories = ["Arquivos", "Contas", "Segurança"];
 
 const defaultState = {
   items: [
@@ -16,20 +17,41 @@ const defaultState = {
   ],
 };
 
+let storageReadable = true;
 let state = loadState();
 let activeCategory = "Todos";
+let editingReminderId = null;
 
 function loadState() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return saved?.items && saved?.reminders ? saved : structuredClone(defaultState);
-  } catch {
-    return structuredClone(defaultState);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return { ...structuredClone(defaultState), categories: [...defaultCategories] };
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved?.items) || !Array.isArray(saved?.reminders) ||
+        (saved.categories !== undefined && !Array.isArray(saved.categories))) {
+      throw new Error("Formato de dados inválido.");
+    }
+    return {
+      ...saved,
+      categories: [...new Set([...defaultCategories, ...(saved.categories || []),
+        ...saved.items.map((item) => item.category).filter((category) => typeof category === "string")])],
+    };
+  } catch (error) {
+    storageReadable = false;
+    console.error("Não foi possível carregar os dados locais.", error);
+    alert("Não foi possível carregar os dados guardados. As alterações desta sessão não serão salvas, para proteger os dados existentes.");
+    return { ...structuredClone(defaultState), categories: [...defaultCategories] };
   }
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!storageReadable) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.error("Não foi possível salvar os dados locais.", error);
+    alert("Não foi possível salvar os dados neste navegador. As alterações poderão ser perdidas ao sair da página.");
+  }
 }
 
 function uid(prefix = "") {
@@ -38,14 +60,13 @@ function uid(prefix = "") {
 
 function escapeHtml(value) {
   const node = document.createElement("div");
-  node.textContent = value;
-  return node.innerHTML;
+  node.textContent = String(value);
+  return node.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 function formatDate(dateString) {
   if (!dateString) return "Sem data";
-  const [year, month, day] = dateString.split("-").map(Number);
-  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(year, month - 1, day));
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(`${dateString}T12:00:00`));
 }
 
 function renderDate() {
@@ -68,10 +89,10 @@ function renderProgress() {
 }
 
 function renderFilters() {
-  const categories = ["Todos", "Arquivos", "Contas", "Segurança"];
+  const categories = ["Todos", ...state.categories];
   document.getElementById("categoryFilters").innerHTML = categories.map((category) => `
-    <button class="filter-button ${activeCategory === category ? "active" : ""}" type="button" data-category="${category}">
-      ${category}
+    <button class="filter-button ${activeCategory === category ? "active" : ""}" type="button" data-category="${escapeHtml(category)}">
+      ${escapeHtml(category)}
     </button>
   `).join("");
 }
@@ -81,25 +102,25 @@ function renderChecklist() {
   renderFilters();
 
   const categories = activeCategory === "Todos"
-    ? ["Arquivos", "Contas", "Segurança"]
+    ? state.categories
     : [activeCategory];
 
   const grid = document.getElementById("checklistGrid");
   const visibleCategories = categories.map((category) => {
     const items = state.items.filter((item) => item.category === category);
     return `
-      <section class="category-section" data-category="${category}">
+      <section class="category-section" data-category="${escapeHtml(category)}">
         <header class="category-header">
-          <div class="category-title"><span class="category-dot"></span>${category}</div>
+          <div class="category-title"><span class="category-dot"></span>${escapeHtml(category)}</div>
           <span class="category-count">${items.filter((item) => item.done).length}/${items.length}</span>
         </header>
         <ul class="item-list">
           ${items.map((item) => `
             <li class="check-item">
-              <input id="item-${item.id}" type="checkbox" ${item.done ? "checked" : ""} data-toggle="${item.id}" />
-              <label class="check-control" for="item-${item.id}" aria-label="${item.done ? "Marcar como pendente" : "Marcar como concluído"}"></label>
+              <input id="item-${escapeHtml(item.id)}" type="checkbox" ${item.done ? "checked" : ""} data-toggle="${escapeHtml(item.id)}" aria-label="${item.done ? "Marcar como pendente" : "Marcar como concluído"}: ${escapeHtml(item.title)}" />
+              <label class="check-control" for="item-${escapeHtml(item.id)}"></label>
               <span class="item-title">${escapeHtml(item.title)}</span>
-              <button class="delete-button" type="button" data-delete-item="${item.id}" aria-label="Excluir ${escapeHtml(item.title)}">×</button>
+              <button class="delete-button" type="button" data-delete-item="${escapeHtml(item.id)}" aria-label="Excluir ${escapeHtml(item.title)}">×</button>
             </li>
           `).join("")}
         </ul>
@@ -121,14 +142,17 @@ function renderReminders() {
     <article class="reminder-card ${reminder.done ? "done" : ""}">
       <div class="reminder-card-top">
         <div>
-          <span class="recurrence-tag">${reminder.recurrence}</span>
+          <span class="recurrence-tag">${reminder.recurrence === "Personalizada" ? `A cada ${escapeHtml(reminder.intervalDays)} dias` : escapeHtml(reminder.recurrence)}</span>
           <h3>${escapeHtml(reminder.title)}</h3>
         </div>
-        <button class="delete-button" type="button" data-delete-reminder="${reminder.id}" aria-label="Excluir lembrete">×</button>
+        <div class="reminder-actions">
+          <button class="edit-button" type="button" data-edit-reminder="${escapeHtml(reminder.id)}" aria-label="Editar ${escapeHtml(reminder.title)}">Editar</button>
+          <button class="delete-button" type="button" data-delete-reminder="${escapeHtml(reminder.id)}" aria-label="Excluir ${escapeHtml(reminder.title)}">×</button>
+        </div>
       </div>
       <div class="reminder-meta">
-        <button class="check-control" type="button" data-toggle-reminder="${reminder.id}" aria-label="${reminder.done ? "Reabrir lembrete" : "Concluir lembrete"}" style="${reminder.done ? "border-color:var(--green);background:var(--green)" : ""}"></button>
-        <span>${reminder.done ? "Concluído" : `Próxima vez: ${formatDate(reminder.date)}`}</span>
+        <button class="reminder-complete" type="button" data-toggle-reminder="${escapeHtml(reminder.id)}" aria-label="${reminder.done ? "Reabrir" : "Concluir"} ${escapeHtml(reminder.title)}">${reminder.done ? "Reabrir" : "Concluir"}</button>
+        <span>${reminder.done ? "Concluído" : `Próxima vez: ${escapeHtml(formatDate(reminder.date))}`}</span>
       </div>
     </article>
   `).join("");
@@ -141,14 +165,49 @@ function openModal(id) {
 
 function closeModal(id) {
   document.getElementById(id).classList.add("hidden");
-  document.querySelector(`#${id} form`)?.reset();
+  const form = document.querySelector(`#${id} form`);
+  form?.reset();
+  form?.querySelectorAll("input").forEach((input) => input.setCustomValidity(""));
 }
 
-document.getElementById("addItemButton").addEventListener("click", () => openModal("itemModal"));
-document.getElementById("addReminderButton").addEventListener("click", () => {
-  const dateInput = document.querySelector("#reminderForm input[name='date']");
-  dateInput.value = new Date().toISOString().slice(0, 10);
+function setReminderRecurrenceFields() {
+  const form = document.getElementById("reminderForm");
+  const custom = form.elements.recurrence.value === "Personalizada";
+  document.getElementById("customIntervalLabel").classList.toggle("hidden", !custom);
+  form.elements.intervalDays.required = custom;
+  form.elements.intervalDays.disabled = !custom;
+}
+
+function openReminderModal(reminder = null) {
+  const form = document.getElementById("reminderForm");
+  form.reset();
+  editingReminderId = reminder?.id || null;
+  document.getElementById("reminderModalTitle").textContent = reminder ? "Editar lembrete" : "Novo lembrete";
+  document.getElementById("saveReminderButton").textContent = reminder ? "Salvar" : "Adicionar";
+  form.elements.title.value = reminder?.title || "";
+  form.elements.recurrence.value = reminder?.recurrence || "Semanal";
+  form.elements.intervalDays.value = reminder?.intervalDays || 30;
+  const today = new Date();
+  const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  form.elements.date.value = reminder?.date || localToday;
+  setReminderRecurrenceFields();
   openModal("reminderModal");
+}
+
+document.getElementById("addItemButton").addEventListener("click", () => {
+  const select = document.querySelector("#itemForm select[name='category']");
+  select.innerHTML = state.categories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("");
+  if (activeCategory !== "Todos") select.value = activeCategory;
+  openModal("itemModal");
+});
+document.getElementById("addCategoryButton").addEventListener("click", () => openModal("categoryModal"));
+document.getElementById("addReminderButton").addEventListener("click", () => {
+  openReminderModal();
+});
+document.querySelector("#reminderForm select[name='recurrence']").addEventListener("change", setReminderRecurrenceFields);
+
+document.querySelectorAll(".modal input").forEach((input) => {
+  input.addEventListener("input", () => input.setCustomValidity(""));
 });
 
 document.querySelectorAll("[data-close]").forEach((button) => {
@@ -164,6 +223,11 @@ document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
 document.getElementById("itemForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
+  if (!form.get("title").trim()) {
+    event.currentTarget.elements.title.setCustomValidity("Informe um título.");
+    event.currentTarget.elements.title.reportValidity();
+    return;
+  }
   state.items.push({
     id: uid("i"),
     title: form.get("title").trim(),
@@ -175,16 +239,50 @@ document.getElementById("itemForm").addEventListener("submit", (event) => {
   renderChecklist();
 });
 
+document.getElementById("categoryForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = event.currentTarget.elements.namedItem("name");
+  const name = input.value.trim();
+  if (!name || ["Todos", ...state.categories].some((category) => category.localeCompare(name, "pt-BR", { sensitivity: "base" }) === 0)) {
+    input.setCustomValidity(name ? "Esta categoria já existe ou é reservada." : "Informe um nome.");
+    input.reportValidity();
+    return;
+  }
+  state.categories.push(name);
+  activeCategory = name;
+  saveState();
+  closeModal("categoryModal");
+  renderChecklist();
+});
+
 document.getElementById("reminderForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
-  state.reminders.push({
-    id: uid("r"),
-    title: form.get("title").trim(),
+  const title = form.get("title").trim();
+  if (!title) {
+    event.currentTarget.elements.title.setCustomValidity("Informe um título.");
+    event.currentTarget.elements.title.reportValidity();
+    return;
+  }
+  const existing = state.reminders.find((entry) => entry.id === editingReminderId);
+  const reminder = {
+    id: existing?.id || uid("r"),
+    title,
     recurrence: form.get("recurrence"),
     date: form.get("date"),
-    done: false,
-  });
+    intervalDays: Number(form.get("intervalDays")),
+    anchorDay: existing?.date === form.get("date") && existing?.anchorDay
+      ? existing.anchorDay : Number(form.get("date").split("-")[2]),
+    done: existing?.done || false,
+  };
+  try {
+    nextReminderDate(reminder.date, reminder.recurrence, reminder.intervalDays, reminder.anchorDay);
+  } catch (error) {
+    alert(error.message);
+    return;
+  }
+  if (existing) Object.assign(existing, reminder);
+  else state.reminders.push(reminder);
   saveState();
   closeModal("reminderModal");
   renderReminders();
@@ -214,10 +312,27 @@ document.getElementById("checklistGrid").addEventListener("click", (event) => {
 });
 
 document.getElementById("reminderGrid").addEventListener("click", (event) => {
+  const edit = event.target.closest("[data-edit-reminder]");
+  if (edit) {
+    const reminder = state.reminders.find((entry) => entry.id === edit.dataset.editReminder);
+    if (reminder) openReminderModal(reminder);
+    return;
+  }
   const toggle = event.target.closest("[data-toggle-reminder]");
   if (toggle) {
     const reminder = state.reminders.find((entry) => entry.id === toggle.dataset.toggleReminder);
-    if (reminder) reminder.done = !reminder.done;
+    if (reminder?.done) {
+      reminder.done = false;
+    } else if (reminder) {
+      try {
+        const anchorDay = reminder.anchorDay || Number(reminder.date.split("-")[2]);
+        reminder.date = nextReminderDate(reminder.date, reminder.recurrence, reminder.intervalDays, anchorDay);
+        reminder.anchorDay = anchorDay;
+      } catch (error) {
+        alert(error.message);
+        return;
+      }
+    }
   }
 
   const remove = event.target.closest("[data-delete-reminder]");
@@ -248,6 +363,7 @@ document.getElementById("menuButton").addEventListener("click", () => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     closeModal("itemModal");
+    closeModal("categoryModal");
     closeModal("reminderModal");
   }
 });
