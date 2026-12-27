@@ -70,7 +70,10 @@
             <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
           </section>
 
-          <div class="filters" id="categoryFilters" aria-label="Filtrar por categoria"></div>
+          <div class="category-tools">
+            <div class="filters" id="categoryFilters" aria-label="Filtrar por categoria"></div>
+            <button class="secondary-button add-category-button" id="addCategoryButton" type="button">+ Nova categoria</button>
+          </div>
           <div class="checklist-grid" id="checklistGrid"></div>
         </div>
 
@@ -84,6 +87,7 @@
               <span>+</span> Novo lembrete
             </button>
           </div>
+          <p class="reminder-note">Os lembretes aparecem nesta página; não são enviadas notificações.</p>
           <div class="reminder-grid" id="reminderGrid"></div>
         </div>
       </section>
@@ -97,14 +101,24 @@
         </div>
         <label>Título<input name="title" required maxlength="80" placeholder="Ex.: Organizar fotos" /></label>
         <label>Categoria
-          <select name="category">
-            <option value="Arquivos">Arquivos</option>
-            <option value="Contas">Contas</option>
-            <option value="Segurança">Segurança</option>
-          </select>
+          <select name="category" required></select>
         </label>
         <div class="modal-actions">
           <button class="secondary-button" type="button" data-close="itemModal">Cancelar</button>
+          <button class="primary-button" type="submit">Adicionar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-backdrop hidden" id="categoryModal" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+      <form class="modal" id="categoryForm">
+        <div class="modal-header">
+          <h2 id="categoryModalTitle">Nova categoria</h2>
+          <button class="icon-button" type="button" data-close="categoryModal" aria-label="Fechar">×</button>
+        </div>
+        <label>Nome<input name="name" required maxlength="40" placeholder="Ex.: Trabalho" /></label>
+        <div class="modal-actions">
+          <button class="secondary-button" type="button" data-close="categoryModal">Cancelar</button>
           <button class="primary-button" type="submit">Adicionar</button>
         </div>
       </form>
@@ -123,17 +137,22 @@
               <option value="Semanal">Semanal</option>
               <option value="Mensal">Mensal</option>
               <option value="Trimestral">Trimestral</option>
+              <option value="Personalizada">Personalizada</option>
             </select>
           </label>
           <label>Próxima data<input name="date" type="date" required /></label>
         </div>
+        <label id="customIntervalLabel" class="hidden">Repetir a cada quantos dias?
+          <input name="intervalDays" type="number" min="1" max="3650" step="1" value="30" />
+        </label>
         <div class="modal-actions">
           <button class="secondary-button" type="button" data-close="reminderModal">Cancelar</button>
-          <button class="primary-button" type="submit">Adicionar</button>
+          <button class="primary-button" id="saveReminderButton" type="submit">Adicionar</button>
         </div>
       </form>
     </div>
 
+    <script src="logic.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

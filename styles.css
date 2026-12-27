@@ -107,7 +107,9 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .progress-track { height: 7px; margin-top: 14px; overflow: hidden; border-radius: 99px; background: #e4e1d5; }
 .progress-bar { height: 100%; width: 0; border-radius: inherit; background: var(--green); transition: width 350ms ease; }
 
-.filters { display: flex; gap: 8px; margin: 26px 0 16px; overflow-x: auto; }
+.category-tools { display: flex; align-items: center; gap: 12px; margin: 26px 0 16px; }
+.filters { display: flex; flex: 1; min-width: 0; gap: 8px; overflow-x: auto; }
+.add-category-button { flex-shrink: 0; min-height: 36px; padding: 7px 12px; font-size: 13px; }
 .filter-button { min-height: 36px; border: 1px solid var(--line); border-radius: 99px; padding: 7px 14px; color: var(--muted); background: transparent; white-space: nowrap; }
 .filter-button.active { color: white; border-color: var(--green); background: var(--green); }
 
@@ -135,12 +137,17 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
 .empty-state { grid-column: 1 / -1; min-height: 220px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); text-align: center; }
 
 .reminder-card { min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: rgba(251, 250, 245, 0.72); }
+.reminder-note { color: var(--muted); font-size: 13px; }
+.reminder-actions { display: flex; align-items: center; gap: 6px; }
+.edit-button { border: 0; background: transparent; color: var(--green); font-size: 12px; font-weight: 750; }
 .reminder-card.done { opacity: 0.65; }
 .reminder-card-top { display: flex; justify-content: space-between; gap: 12px; }
 .reminder-card h3 { margin: 4px 0 0; font-family: Georgia, serif; font-size: 20px; font-weight: 500; }
 .reminder-meta { display: flex; gap: 8px; align-items: center; margin-top: 18px; color: var(--muted); font-size: 12px; }
 .recurrence-tag { border-radius: 99px; padding: 5px 9px; color: var(--green); background: var(--green-light); font-weight: 800; }
 .reminder-card .delete-button { opacity: 1; }
+.reminder-complete { border: 1px solid var(--green); border-radius: 6px; padding: 6px 9px; color: var(--green); background: transparent; font-size: 12px; font-weight: 750; }
+.check-item input:focus-visible + .check-control { outline: 2px solid var(--green); outline-offset: 3px; }
 
 .modal-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(29, 42, 33, 0.32); backdrop-filter: blur(4px); }
 .modal { width: min(460px, 100%); display: grid; gap: 16px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 20px 60px rgba(29, 42, 33, 0.16); }
@@ -180,6 +187,8 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp
   h1 { font-size: 38px; }
   .heading-row .primary-button { width: 44px; padding: 10px; font-size: 0; }
   .heading-row .primary-button span { font-size: 21px; }
+  .category-tools { flex-wrap: wrap; }
+  .filters { flex-basis: 100%; }
   .progress-card { padding: 16px; }
   .progress-copy { align-items: flex-end; }
   .progress-copy p { max-width: 150px; text-align: right; }
